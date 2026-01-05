@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NKD SALES LANKA | Official Store</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --main: #f85606; --dark: #001a33; --gold: #C5A021; --bg: #eff0f5; --white: #ffffff; --green: #28a745; --red: #ff4d4d; }
+        body { font-family: 'Roboto', sans-serif; margin: 0; background: var(--bg); padding-bottom: 80px; user-select: none; overflow-x: hidden; }
+
+        /* Header */
+        header { background: var(--main); padding: 12px 15px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .menu-btn { color: white; font-size: 28px; cursor: pointer; } 
+        .brand-name { color: white; font-size: 22px; font-weight: 900; font-style: italic; }
+        .header-icons { display: flex; gap: 18px; color: white; font-size: 20px; position: relative; }
+        .cart-count { position: absolute; top: -8px; right: -8px; background: var(--dark); color: white; font-size: 10px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; }
+        .search-box { background: white; display: flex; align-items: center; padding: 10px 15px; border-radius: 8px; }
+        .search-box input { border: none; outline: none; width: 100%; font-size: 14px; }
+
+        /* Side Nav */
+        .side-nav { position: fixed; left: -100%; top: 0; width: 280px; height: 100%; background: white; transition: 0.4s ease; z-index: 5000; display: flex; flex-direction: column; box-shadow: 5px 0 15px rgba(0,0,0,0.1); }
+        .side-nav.active { left: 0; }
+        .nav-header { background: var(--dark); padding: 30px 20px; color: white; position: relative; text-align: center; }
+        .close-nav { position: absolute; top: 15px; right: 15px; font-size: 24px; cursor: pointer; }
+        .user-card { background: rgba(255,255,255,0.1); padding: 15px; border-radius: 15px; margin-top: 15px; border: 1px solid rgba(255,215,0,0.3); }
+        .coin-box { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--gold); font-weight: 800; font-size: 18px; }
+        .nav-links a { display: flex; align-items: center; padding: 15px 20px; color: var(--dark); text-decoration: none; font-weight: 600; border-bottom: 1px solid #eee; cursor: pointer; }
+        .nav-links a i { margin-right: 12px; color: var(--main); width: 22px; }
+
+        /* Banners & Categories */
+        .banner-wrap { width: 100%; height: 160px; background: #eee; overflow: hidden; }
+        #adminBanner { width: 100%; height: 100%; object-fit: cover; }
+        .cat-wrap { background: white; padding: 15px 0; overflow-x: auto; white-space: nowrap; display: flex; gap: 15px; padding-left: 15px; border-bottom: 1px solid #ddd; }
+        .cat-wrap::-webkit-scrollbar { display: none; }
+        .cat-item { display: flex; flex-direction: column; align-items: center; min-width: 70px; cursor: pointer; }
+        .cat-icon { width: 45px; height: 45px; background: #fef2ee; border-radius: 12px; font-size: 20px; color: var(--main); display: flex; align-items: center; justify-content: center; margin-bottom: 5px; }
+        .cat-item.active .cat-icon { background: var(--main); color: white; }
+        .cat-name { font-size: 11px; color: #333; font-weight: 600; }
+
+        /* Products Grid */
+        .section-title { padding: 15px 15px 5px; font-weight: 900; display: flex; align-items: center; gap: 8px; color: var(--dark); }
+        .product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+        .p-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.05); position: relative; }
+        .discount-tag { position: absolute; top: 8px; left: 8px; background: var(--red); color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 900; z-index: 5; }
+        .cart-overlay-btn { position: absolute; top: 8px; right: 8px; background: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--main); box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 5; cursor: pointer; }
+        .p-img-box { width: 100%; padding-top: 100%; position: relative; }
+        .p-img-box img { position: absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; }
+        .p-info { padding: 10px; }
+        .p-name { font-size: 13px; height: 34px; overflow: hidden; color: #212121; margin-bottom: 5px; font-weight: 500; }
+        .price-area { display: flex; flex-direction: column; margin-bottom: 8px; }
+        .old-p { color: var(--red); text-decoration: line-through; font-size: 11px; }
+        .new-p { color: var(--main); font-size: 17px; font-weight: 900; }
+        .btn-buy { background: var(--main); color: white; border: none; padding: 10px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
+
+        /* Feedback & Gallery */
+        .feedback-input-box { background: white; padding: 15px; margin: 10px; border-radius: 12px; }
+        .success-gal { display: flex; gap: 10px; overflow-x: auto; padding: 5px 15px; }
+        .gal-img { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; flex-shrink: 0; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .rev-card { background: #fff; border: 1px solid #eee; padding: 12px; border-radius: 10px; margin-bottom: 8px; font-size: 13px; }
+
+        /* Modals */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: flex-end; z-index: 9999; }
+        .modal-inner { background: white; width: 100%; border-radius: 20px 20px 0 0; padding: 25px; max-height: 90vh; overflow-y: auto; max-width: 500px; box-sizing: border-box; }
+        .close-form { float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        
+        input, textarea { width: 100%; padding: 14px; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 14px; }
+        .main-btn { background: var(--main); color: white; border: none; padding: 16px; width: 100%; border-radius: 12px; font-weight: 800; cursor: pointer; font-size: 16px; }
+
+        /* Cart UI */
+        .cart-item-row { display: flex; gap: 10px; border-bottom: 1px solid #eee; padding: 10px 0; align-items: center; }
+        .cart-item-row img { width: 60px; height: 60px; border-radius: 5px; object-fit: cover; }
+        .cart-item-info { flex: 1; }
+        .qty-box { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+        .qty-btn { width: 25px; height: 25px; border-radius: 50%; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; background: #f9f9f9; }
+        .qty-val { font-weight: 800; color: var(--main); min-width: 20px; text-align: center; }
+        .remove-cart { color: var(--red); font-size: 18px; cursor: pointer; padding: 5px; }
+
+        /* Bottom Nav */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee; z-index: 4000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #757575; font-size: 11px; cursor: pointer; font-weight: 600; }
+        .nav-item.active { color: var(--main); }
+        .nav-item i { font-size: 22px; margin-bottom: 4px; }
+
+        .cat-grid-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px 0; }
+        .cat-card-m { background: #fef2ee; padding: 15px 5px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; border: 1px solid #fdd; cursor: pointer; }
+        .cat-card-m i { font-size: 20px; color: var(--main); margin-bottom: 5px; }
+        .cat-card-m span { font-size: 11px; font-weight: bold; }
+
+        .owner-tag { text-align: center; padding: 20px; font-size: 11px; color: #aaa; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; z-index: 4500; }
+        .overlay.active { display: block; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-top">
+        <div onclick="toggleNav()" class="menu-btn"><i class="fas fa-bars"></i></div>
+        <div class="brand-name">NKD SALES LANKA</div>
+        <div class="header-icons">
+            <i class="fas fa-history" onclick="showHistory()"></i>
+            <div onclick="showCart()" style="position:relative; cursor:pointer;">
+                <i class="fas fa-shopping-cart"></i>
+                <div class="cart-count" id="cartCount">0</div>
+            </div>
+        </div>
+    </div>
+    <div class="search-box">
+        <input type="text" id="nkdSearch" placeholder="Search for items..." onkeyup="searchProducts()">
+        <i class="fas fa-search"></i>
+    </div>
+</header>
+
+<div class="side-nav" id="sideNav">
+    <div class="nav-header">
+        <i class="fas fa-times close-nav" onclick="toggleNav()"></i>
+        <div id="sideProfileArea"></div>
+    </div>
+    <div class="nav-links">
+        <a onclick="location.reload()"><i class="fas fa-house"></i> HOME PAGE</a>
+        <a onclick="showLeaderboard()"><i class="fas fa-award"></i> LEADERBOARD</a>
+        <a onclick="showPolicies()"><i class="fas fa-shield-halved"></i> STORE POLICIES</a>
+        <a href="https://wa.me/94767732196"><i class="fab fa-whatsapp"></i> HELP CENTER</a>
+    </div>
+    <div class="owner-tag">© NKD SALES | BY NIMESH KUMARA</div>
+</div>
+<div class="overlay" id="overlay" onclick="toggleNav()"></div>
+
+<div class="banner-wrap">
+    <img id="adminBanner" src="" alt="NKD Banner">
+</div>
+
+<div class="cat-wrap" id="catBar">
+    <div class="cat-item active" onclick="filterCat('All')">
+        <div class="cat-icon"><i class="fas fa-border-all"></i></div>
+        <div class="cat-name">All</div>
+    </div>
+    <div class="cat-item" onclick="filterCat('Gift')">
+        <div class="cat-icon"><i class="fas fa-gift"></i></div>
+        <div class="cat-name">Gift</div>
+    </div>
+    <div class="cat-item" onclick="filterCat('Baby')">
+        <div class="cat-icon"><i class="fas fa-baby-carriage"></i></div>
+        <div class="cat-name">Baby</div>
+    </div>
+    <div class="cat-item" onclick="filterCat('Mini')">
+        <div class="cat-icon"><i class="fas fa-microchip"></i></div>
+        <div class="cat-name">Mini</div>
+    </div>
+    <div class="cat-item" onclick="filterCat('Kitchen')">
+        <div class="cat-icon"><i class="fas fa-blender"></i></div>
+        <div class="cat-name">Kitchen</div>
+    </div>
+    <div class="cat-item" onclick="filterCat('Books')">
+        <div class="cat-icon"><i class="fas fa-book"></i></div>
+        <div class="cat-name">Books</div>
+    </div>
+    <div class="cat-item" onclick="filterCat('Foods')">
+        <div class="cat-icon"><i class="fas fa-bowl-food"></i></div>
+        <div class="cat-name">Foods</div>
+    </div>
+    <div class="cat-item" onclick="filterCat('Lights')">
+        <div class="cat-icon"><i class="fas fa-lightbulb"></i></div>
+        <div class="cat-name">Lights</div>
+    </div>
+    <div class="cat-item" onclick="filterCat('Phone')">
+        <div class="cat-icon"><i class="fas fa-mobile-screen-button"></i></div>
+        <div class="cat-name">Phone</div>
+    </div>
+</div>
+
+<div class="section-title"><i class="fas fa-bolt" style="color:var(--main);"></i> FLASH DEALS</div>
+<div class="product-grid" id="productGrid"></div>
+
+<div class="section-title"><i class="fas fa-truck-fast" style="color:var(--green);"></i> SUCCESSFUL DELIVERIES</div>
+<div class="success-gal" id="successGal"></div>
+
+<div class="section-title"><i class="fas fa-comment-dots" style="color:var(--gold);"></i> CUSTOMER FEEDBACK</div>
+<div id="reviewDisplay" style="padding: 0 15px;"></div>
+
+<div class="feedback-input-box">
+    <h4 style="margin-top:0;">Add Your Review</h4>
+    <input type="text" id="revName" placeholder="Your Name">
+    <textarea id="revText" placeholder="Your Feedback..." rows="2"></textarea>
+    <button class="main-btn" onclick="postReview()" style="padding:10px;">Submit Review</button>
+</div>
+
+<div class="bottom-nav">
+    <div class="nav-item active" onclick="location.reload()"><i class="fas fa-house"></i><span>Home</span></div>
+    <div class="nav-item" onclick="showCatGrid()"><i class="fas fa-th-large"></i><span>Categories</span></div>
+    <div class="nav-item" onclick="showCart()"><i class="fas fa-cart-shopping"></i><span>My Cart</span></div>
+    <div class="nav-item" onclick="openAccount()"><i class="fas fa-circle-user"></i><span>Account</span></div>
+</div>
+
+<div class="modal" id="uiModal">
+    <div class="modal-inner">
+        <span class="close-form" onclick="closeM()">&times;</span>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = { databaseURL: "https://nkd-sels-default-rtdb.firebaseio.com" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let products = [], cart = [], user = JSON.parse(localStorage.getItem('nkd_user')) || null;
+    let deliveryFee = 350;
+
+   
+       function loadProducts() {
+        db.ref('settings/bannerUrl').on('value', s => { if(s.exists()) document.getElementById('adminBanner').src = s.val(); });
+        db.ref('settings/delivery').on('value', s => { if(s.exists()) deliveryFee = parseInt(s.val()); });
+        db.ref('products').on('value', snap => {
+            products = [];
+            snap.forEach(c => { 
+                let d = c.val(); 
+                d.id = c.key; 
+                products.push(d); 
+            });
+            
+            // Render Products with Sold Out Check
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = "";
+            products.forEach(p => {
+                const isSold = p.isSoldOut === true;
+                const oldPrice = p.oldPrice || (parseInt(p.newP || p.price) + 450);
+                const currentPrice = p.newP || p.price;
+                const discount = Math.round(((oldPrice - currentPrice) / oldPrice) * 100);
+
+                grid.innerHTML += `
+                    <div class="p-card" style="${isSold ? 'opacity: 0.7;' : ''}">
+                        ${isSold ? '<div style="position:absolute; background:red; color:white; padding:5px; font-weight:bold; z-index:10; border-radius:0 0 10px 0; font-size:10px;">SOLD OUT</div>' : `<div class="discount-tag">${discount}% OFF</div>`}
+                        <div class="cart-overlay-btn" onclick="${isSold ? '' : `addToCart('${p.id}')`}"><i class="fas fa-cart-plus"></i></div>
+                        <div class="p-img-box" onclick="${isSold ? '' : `buyOne('${p.id}')`}">
+                            <img src="${p.img || p.admImg}">
+                        </div>
+                        <div class="p-info">
+                            <div class="p-name">${p.name}</div>
+                            <div class="price-area">
+                                <span class="old-p">Rs.${oldPrice}</span>
+                                <span class="new-p">Rs.${currentPrice}</span>
+                            </div>
+                            ${isSold ? 
+                                `<button class="btn-buy" style="background:#888; cursor:not-allowed;">අවසන් වී ඇත</button>` : 
+                                `<button class="btn-buy" onclick="buyOne('${p.id}')">BUY NOW</button>`
+                            }
+                        </div>
+                    </div>`;
+            });
+        });
+    }        db.ref('success_gallery').on('value', snap => {
+            const gal = document.getElementById('successGal'); gal.innerHTML = "";
+            snap.forEach(i => gal.innerHTML += `<img src="${i.val().img}" class="gal-img">`);
+        });
+        db.ref('reviews').on('value', snap => {
+            const div = document.getElementById('reviewDisplay'); div.innerHTML = "";
+            snap.forEach(r => { let v = r.val(); div.innerHTML += `<div class="rev-card"><b>${v.name}:</b> ${v.text}</div>`; });
+        });
+    }
+
+    function renderProducts(list) {
+        const grid = document.getElementById('productGrid'); grid.innerHTML = "";
+        list.forEach(p => {
+            const oldPrice = p.oldPrice || (parseInt(p.newP || p.price) + 450);
+            const currentPrice = p.newP || p.price;
+            const discount = Math.round(((oldPrice - currentPrice) / oldPrice) * 100);
+
+            grid.innerHTML += `
+                <div class="p-card">
+                    <div class="discount-tag">${discount}% OFF</div>
+                    <div class="cart-overlay-btn" onclick="addToCart('${p.id}')"><i class="fas fa-cart-plus"></i></div>
+                    <div class="p-img-box" onclick="buyOne('${p.id}')">
+                        <img src="${p.img || p.admImg}">
+                    </div>
+                    <div class="p-info">
+                        <div class="p-name">${p.name}</div>
+                        <div class="price-area">
+                            <span class="old-p">Rs.${oldPrice}</span>
+                            <span class="new-p">Rs.${currentPrice}</span>
+                        </div>
+                        <button class="btn-buy" onclick="buyOne('${p.id}')">BUY NOW</button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function addToCart(id) {
+        const existing = cart.find(x => x.id === id);
+        if(existing) {
+            existing.qty++;
+        } else {
+            const p = products.find(x => x.id === id);
+            cart.push({...p, qty: 1});
+        }
+        updateCartUI();
+        alert("Item added to cart!");
+    }
+
+    function buyOne(id) {
+        const p = products.find(x => x.id === id);
+        cart = [{...p, qty: 1}];
+        updateCartUI();
+        showCart();
+    }
+
+    function updateCartUI() {
+        document.getElementById('cartCount').innerText = cart.length;
+    }
+
+    function changeQty(index, amt) {
+        cart[index].qty += amt;
+        if(cart[index].qty < 1) cart[index].qty = 1;
+        showCart(); // Re-render cart modal
+    }
+
+    function showCart() {
+        if(cart.length === 0) return alert("Your cart is empty!");
+        let totalItemsPrice = 0;
+        let itemsHtml = cart.map((item, index) => {
+            const price = (item.newP || item.price);
+            totalItemsPrice += (price * item.qty);
+            return `
+                <div class="cart-item-row">
+                    <img src="${item.img || item.admImg}">
+                    <div class="cart-item-info">
+                        <b style="font-size:13px;">${item.name}</b><br>
+                        <span style="color:var(--main); font-weight:700;">Rs.${price}</span>
+                        <div class="qty-box">
+                            <div class="qty-btn" onclick="changeQty(${index}, -1)">-</div>
+                            <div class="qty-val">${item.qty}</div>
+                            <div class="qty-btn" onclick="changeQty(${index}, 1)">+</div>
+                        </div>
+                    </div>
+                    <i class="fas fa-trash-can remove-cart" onclick="removeFromCart(${index})"></i>
+                </div>`;
+        }).join("");
+
+        const nid = "NKD-ORD-" + Math.floor(1000 + Math.random() * 9000);
+        let cid = user ? "NKD-COIN-" + user.phone.slice(-4) : "GUEST-USER";
+
+        document.getElementById('modalBody').innerHTML = `
+            <h3 style="margin-top:0;">YOUR SHOPPING CART</h3>
+            <div style="max-height: 250px; overflow-y: auto; margin-bottom: 15px; border-top: 1px solid #eee;">${itemsHtml}</div>
+            <div style="background:#fef2ee; padding:15px; border-radius:10px; margin-bottom:15px; font-size:13px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Items Total:</span> <b>Rs.${totalItemsPrice}</b></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Delivery Fee:</span> <b>Rs.${deliveryFee}</b></div>
+                <div style="display:flex; justify-content:space-between; margin-top:8px; border-top:1px dashed #f85606; padding-top:8px; font-size:16px;">
+                    <b style="color:var(--main);">NET TOTAL:</b> <b style="color:var(--main);">Rs.${totalItemsPrice + deliveryFee}</b>
+                </div>
+                <hr style="border:0; border-top:1px solid #ddd; margin:10px 0;">
+                <b>Order ID:</b> <span style="color:red;">${nid}</span><br>
+                <b>Coin ID:</b> <span style="color:var(--gold); font-weight:800;">${cid}</span>
+            </div>
+            <input id="oN" value="${user?user.name:''}" placeholder="Full Name">
+            <input id="oP1" value="${user?user.phone:''}" type="number" placeholder="WhatsApp Number">
+            <input id="oP2" type="number" placeholder="Alternative Phone">
+            <textarea id="oA" placeholder="Detailed Delivery Address" rows="3"></textarea>
+            
+            <div style="display:flex; gap:10px; font-size:12px; margin-bottom:15px; align-items:center;">
+                <input type="checkbox" id="pAgree" style="width:20px; height:20px; margin:0;">
+                <span>I agree to NKD <a onclick="showPolicies()" style="color:var(--main); font-weight:bold; cursor:pointer;">Store Policies</a>.</span>
+            </div>
+
+            <button class="main-btn" onclick="submitOrder('Site','${nid}','${cid}',${totalItemsPrice + deliveryFee})">CONFIRM ORDER</button>
+            <button class="main-btn" style="background:#25D366; margin-top:10px;" onclick="submitOrder('WP','${nid}','${cid}',${totalItemsPrice + deliveryFee})"><i class="fab fa-whatsapp"></i> ORDER VIA WHATSAPP</button>
+        `;
+        document.getElementById('uiModal').style.display = 'flex';
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        updateCartUI();
+        if(cart.length > 0) showCart(); else closeM();
+    }
+
+    function submitOrder(mode, nid, cid, finalTotal) {
+        const n = document.getElementById('oN').value, p1 = document.getElementById('oP1').value, a = document.getElementById('oA').value, ok = document.getElementById('pAgree').checked;
+        if(!n || !p1 || !a) return alert("Please fill all details correctly!");
+        if(!ok) return alert("Please agree to Store Policies before proceeding.");
+
+        const itemListStr = cart.map(i => `${i.name} (Qty: ${i.qty})`).join(", ");
+        const data = { 
+            nkdID: nid, coinID: cid, name: n, phone1: p1, 
+            phone2: document.getElementById('oP2').value || 'N/A', 
+            address: a, items: itemListStr, total: finalTotal, 
+            status: "Pending", date: new Date().toLocaleString() 
+        };
+
+        if(mode === 'Site') {
+            db.ref('orders').push(data).then(() => { 
+                alert("ඔබගේ ඇනවුම සාර්ථකව සිදු උනා! \nOrder ID: " + nid); 
+                cart = []; updateCartUI(); location.reload(); 
+            }).catch(error => {
+                alert("System Error: " + error.message);
+            });
+        } else {
+            const msg = `*NEW ORDER - NKD SALES*%0A--------------------------%0AID: ${nid}%0ACoin ID: ${cid}%0AItems: ${itemListStr}%0ATotal: Rs.${finalTotal}%0A--------------------------%0AName: ${n}%0APhone: ${p1}%0AAddr: ${a}`;
+            window.open(`https://wa.me/94767732196?text=${msg}`);
+        }
+    }
+
+    function postReview() {
+        const n = document.getElementById('revName').value, t = document.getElementById('revText').value;
+        if(!n || !t) return alert("Fill both name and feedback fields!");
+        db.ref('reviews').push({name: n, text: t}).then(() => { alert("Review Posted!"); location.reload(); });
+    }
+
+    function showCatGrid() {
+        document.getElementById('modalBody').innerHTML = `
+            <h3 style="margin-top:0;">CATEGORIES</h3>
+            <div class="cat-grid-box">
+                <div class="cat-card-m" onclick="filterCat('Gift');closeM();"><i class="fas fa-gift"></i><span>Gift</span></div>
+                <div class="cat-card-m" onclick="filterCat('Baby');closeM();"><i class="fas fa-baby-carriage"></i><span>Baby</span></div>
+                <div class="cat-card-m" onclick="filterCat('Mini');closeM();"><i class="fas fa-microchip"></i><span>Mini</span></div>
+                <div class="cat-card-m" onclick="filterCat('Kitchen');closeM();"><i class="fas fa-blender"></i><span>Kitchen</span></div>
+                <div class="cat-card-m" onclick="filterCat('Books');closeM();"><i class="fas fa-book"></i><span>Books</span></div>
+                <div class="cat-card-m" onclick="filterCat('Foods');closeM();"><i class="fas fa-bowl-food"></i><span>Foods</span></div>
+                <div class="cat-card-m" onclick="filterCat('Lights');closeM();"><i class="fas fa-lightbulb"></i><span>Lights</span></div>
+                <div class="cat-card-m" onclick="filterCat('Phone');closeM();"><i class="fas fa-mobile-screen-button"></i><span>Phone</span></div>
+                <div class="cat-card-m" onclick="filterCat('All');closeM();"><i class="fas fa-border-all"></i><span>All</span></div>
+            </div>`;
+        document.getElementById('uiModal').style.display = 'flex';
+    }
+
+    function updateProfileUI() {
+        const side = document.getElementById('sideProfileArea');
+        if(user) {
+            side.innerHTML = `<i class="fas fa-circle-user" style="font-size:55px; color:var(--gold);"></i><h4 style="margin:12px 0 5px;">${user.name}</h4><div class="user-card"><div class="coin-box"><i class="fas fa-coins"></i> <span>${user.coins || 0} Coins</span></div><div style="font-size:10px; color:#aaa; margin-top:5px;">ID: NKD-COIN-${user.phone.slice(-4)}</div><button onclick="logout()" style="background:var(--red); border:none; padding:6px 15px; color:white; border-radius:8px; margin-top:10px; cursor:pointer;">LOGOUT</button></div>`;
+            db.ref('users/'+user.phone).on('value', s => { if(s.exists()){ user=s.val(); localStorage.setItem('nkd_user', JSON.stringify(user)); }});
+        } else {
+            side.innerHTML = `<i class="fas fa-circle-user" style="font-size:55px; color:#555;"></i><h4 style="margin:12px 0;">Guest Profile</h4><button onclick="openAccount()" style="background:var(--gold); border:none; padding:10px 25px; border-radius:25px; font-weight:900; cursor:pointer;">LOGIN / JOIN</button>`;
+        }
+    }
+
+    function openAccount() {
+        if(user) {
+            document.getElementById('modalBody').innerHTML = `<h3>MY ACCOUNT</h3><div class='rev-card'><b>Name:</b> ${user.name}</div><div class='rev-card'><b>Phone:</b> ${user.phone}</div><div class='rev-card'><b>Coins:</b> ${user.coins || 0}</div><button class="main-btn" onclick="showHistory()">MY ORDERS</button><button class="main-btn" style="background:red; margin-top:10px;" onclick="logout()">LOGOUT</button>`;
+        } else {
+            document.getElementById('modalBody').innerHTML = `<h3>LOGIN / JOIN</h3><input id="rN" placeholder="Full Name"><input id="rP" type="number" placeholder="Phone Number"><input id="rPin" type="password" placeholder="4-Digit PIN"><button class="main-btn" onclick="handleAuth()">CONTINUE</button>`;
+        }
+        document.getElementById('uiModal').style.display = 'flex';
+    }
+
+    function handleAuth() {
+        const n = document.getElementById('rN').value, p = document.getElementById('rP').value, pin = document.getElementById('rPin').value;
+        if(!n || !p || !pin) return alert("Fill all fields");
+        db.ref('users/'+p).once('value', s => {
+            if(s.exists()){ if(s.val().pin === pin) { user = s.val(); loginOk(); } else alert("Wrong PIN"); }
+            else { const d = {name:n, phone:p, pin:pin, coins:50, joinDate: new Date().toLocaleDateString()}; db.ref('users/'+p).set(d).then(() => { user = d; loginOk(); }); }
+        });
+    }
+
+    function loginOk() { localStorage.setItem('nkd_user', JSON.stringify(user)); location.reload(); }
+    function logout() { localStorage.removeItem('nkd_user'); location.reload(); }
+    function toggleNav() { document.getElementById('sideNav').classList.toggle('active'); document.getElementById('overlay').classList.toggle('active'); }
+    function closeM() { document.getElementById('uiModal').style.display = 'none'; }
+    function searchProducts() { let v = document.getElementById('nkdSearch').value.toLowerCase(); renderProducts(products.filter(p => p.name.toLowerCase().includes(v))); }
+    
+    function filterCat(c) {
+        document.querySelectorAll('.cat-item').forEach(b => b.classList.remove('active'));
+        if(c === 'All') renderProducts(products);
+        else renderProducts(products.filter(p => p.category === c));
+    }
+
+    function showPolicies() {
+        document.getElementById('modalBody').innerHTML = `
+            <h3>NKD SALES POLICIES</h3>
+            <div class="policy-sec"><b>1. Return & Refund Policy</b><p>භාණ්ඩයක් ලැබී පැය 48 ඇතුළත ඕනෑම ගැටලුවක් අප වෙත දන්විය යුතුය. නිෂ්පාදන දෝෂයක් ඇත්නම් පමණක් මුදල් ලබා දේ.</p></div>
+            <div class="policy-sec"><b>2. Shipping & Delivery</b><p>දිවයින පුරා බෙදා හැරීම් දින 2-5ක් ඇතුළත සිදු කෙරේ. Checkout පිටුවේදී ප්‍රවාහන ගාස්තු පෙන්වනු ලැබේ.</p></div>
+            <div class="policy-sec"><b>3. Privacy Policy</b><p>ඔබේ තොරතුරු ඇණවුම් කටයුතු සඳහා පමණක් ලබා ගන්නා අතර ඒවා කිසිදු තෙවන පාර්ශවයකට ලබා නොදේ.</p></div>
+            <div class="policy-sec"><b>4. Terms & Conditions</b><p>මිල ගණන් වෙනස් වීමට ඉඩ ඇත. ඇණවුම් අවලංගු කිරීමට අවශ්‍ය නම් පැය 12ක් ඇතුළත අපව සම්බන්ධ කරගත යුතුය.</p></div>
+            <div class="policy-sec"><b>5. Contact & Support</b><p>සඳුදා සිට සෙනසුරාදා දක්වා පෙ.ව. 9.00 සිට ප.ව. 6.00 දක්වා අපගේ WhatsApp (0767732196) සේවය ක්‍රියාත්මක වේ.</p></div>
+        `;
+        document.getElementById('uiModal').style.display = 'flex';
+        if(document.getElementById('sideNav').classList.contains('active')) toggleNav();
+    }
+function showHistory() {
+    if(!user) return openAccount();
+    db.ref('orders').orderByChild('phone1').equalTo(user.phone).once('value', snap => {
+        let h = "<h3>MY ORDERS</h3>";
+        if(!snap.exists()) {
+            h += "<p style='text-align:center;'>No orders found.</p>";
+        } else {
+            snap.forEach(o => {
+                let v = o.val();
+                const isConfirmed = v.status === 'confirmed'; // Admin එකෙන් Confirm කළාම එන දත්තය
+                h += `
+                    <div class='rev-card' style="border-left: 5px solid ${isConfirmed ? '#28a745' : '#f85606'}">
+                        <b>ID: ${v.nkdID}</b><br>
+                        Items: ${v.items}<br>
+                        Total: Rs.${v.total}<br>
+                        Status: <span style="color:${isConfirmed ? '#28a745' : '#f85606'}; font-weight:bold;">
+                            ${isConfirmed ? 'CONFIRMED ✓' : 'PENDING...'}
+                        </span>
+                    </div>`;
+            });
+        }
+        document.getElementById('modalBody').innerHTML = h;
+        document.getElementById('uiModal').style.display = 'flex';
+    });
+}
+    
+    function showLeaderboard() {
+        db.ref('users').orderByChild('coins').limitToLast(10).once('value', snap => {
+            let a = []; snap.forEach(u => a.push(u.val())); a.sort((x,y) => (y.coins || 0) - (x.coins || 0));
+            let h = "<h3>TOP 10 HOLDERS</h3>" + a.map((u, i) => `<div style="display:flex; justify-content:space-between; padding:12px; border-bottom:1px solid #eee;"><span>${i+1}. ${u.name}</span><b>${u.coins || 0} Coins</b></div>`).join("");
+            document.getElementById('modalBody').innerHTML = h; document.getElementById('uiModal').style.display = 'flex';
+        });
+        if(document.getElementById('sideNav').classList.contains('active')) toggleNav();
+    }
+</script>
+</body>
+</html>

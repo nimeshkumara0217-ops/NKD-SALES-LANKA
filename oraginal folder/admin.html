@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NKD Admin | Full Pro Control</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
+    <style>
+        :root { --dark: #001a33; --gold: #C5A021; --red: #ff4757; --green: #2ecc71; --orange: #f39c12; --blue: #3498db; --purple: #8e44ad; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; padding: 10px; margin: 0; }
+        .admin-box { max-width: 600px; margin: 20px auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        /* Password Eye Styling */
+        .pass-wrapper { position: relative; width: 100%; }
+        .pass-wrapper i { position: absolute; right: 15px; top: 20px; cursor: pointer; color: #777; }
+
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-card { color: white; padding: 15px; border-radius: 12px; text-align: center; }
+        
+        .tab-menu { display: flex; gap: 5px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: #eaeff2; border-radius: 8px; cursor: pointer; font-weight: bold; min-width: 80px; font-size: 12px; }
+        .tab-btn.active { background: var(--dark); color: white; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #eee; position: relative; }
+        .card.confirmed { border-left: 5px solid var(--green); background: #fafffa; }
+        .status-badge { font-size: 10px; padding: 3px 8px; border-radius: 10px; float: right; font-weight: bold; }
+
+        input, textarea, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .main-btn { background: var(--dark); color: white; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .box-btn { padding: 8px 12px; border-radius: 5px; border: none; font-size: 11px; font-weight: bold; color: white; cursor: pointer; }
+        
+        /* Coin Update Style */
+        .coin-box { width: 80px !important; padding: 5px !important; margin: 0 !important; display: inline-block; }
+
+        /* Preview Area */
+        .preview-box { border: 2px dashed #ccc; padding: 15px; margin: 15px 0; border-radius: 10px; background: #fff; text-align: center; }
+        .p-card-pre { width: 140px; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.1); margin: auto; text-align: left; }
+        .pre-img { width: 100%; height: 110px; object-fit: cover; background: #eee; }
+        .pre-info { padding: 8px; }
+        .pre-old { color: var(--red); text-decoration: line-through; font-size: 10px; display: block; }
+        .pre-new { color: var(--green); font-size: 14px; font-weight: bold; }
+        .toolbar { background: #eee; padding: 5px; border-radius: 8px 8px 0 0; border: 1px solid #ddd; border-bottom: none; display: flex; gap: 5px; }
+        .toolbar button { cursor: pointer; padding: 2px 10px; font-weight: bold; border: 1px solid #ccc; background: #fff; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div id="loginBox" class="admin-box" style="text-align:center;">
+    <h2>NKD ADMIN</h2>
+    <div class="pass-wrapper">
+        <input type="password" id="adminPass" placeholder="Enter PIN">
+        <i class="fas fa-eye" id="eyeIcon" onclick="toggleView()"></i>
+    </div>
+    <button class="main-btn" onclick="login()">LOGIN</button>
+</div>
+
+<div id="adminPanel" class="admin-box" style="display:none;">
+    <div class="stat-grid">
+        <div class="stat-card" style="background: var(--blue);">Orders: <span id="mCount">0</span></div>
+        <div class="stat-card" style="background: var(--green);">Revenue: <span id="mRev">0</span></div>
+    </div>
+
+    <div class="tab-menu">
+        <button class="tab-btn active" onclick="switchTab('orderTab', this)">Orders</button>
+        <button class="tab-btn" onclick="switchTab('prodTab', this)">Stock</button>
+        <button class="tab-btn" onclick="switchTab('userTab', this)">Users</button>
+        <button class="tab-btn" onclick="switchTab('revTab', this)">Reviews</button>
+        <button class="tab-btn" onclick="switchTab('settingsTab', this)">Settings</button>
+    </div>
+
+    <div id="orderTab" class="section active">
+        <input type="text" id="orderSearch" placeholder="Search orders..." onkeyup="searchOrders()">
+        <div id="orderList"></div>
+    </div>
+
+    <div id="prodTab" class="section">
+        <div style="background:#f9f9f9; padding:15px; border-radius:10px; border:1px solid #ddd;">
+            <h4>Add Product</h4>
+            <input type="text" id="pN" placeholder="Product Name" oninput="updatePreview()">
+            <input type="number" id="pOld" placeholder="Old Price (Red Line)" oninput="updatePreview()">
+            <input type="number" id="pP" placeholder="Selling Price (Green)" oninput="updatePreview()">
+            <input type="text" id="pI" placeholder="Image URL" oninput="updatePreview()">
+            <div class="toolbar"><button onclick="formatText('b')">B</button><button onclick="formatText('i')">I</button></div>
+            <textarea id="pDesc" placeholder="Description..." rows="3" oninput="updatePreview()"></textarea>
+            <div class="preview-box">
+                <div class="p-card-pre">
+                    <img id="preImg" src="" class="pre-img">
+                    <div class="pre-info">
+                        <div id="preName" style="font-size:12px; font-weight:600;">Product Name</div>
+                        <span id="preOld" class="pre-old"></span>
+                        <span id="preNew" class="pre-new">Rs. 0</span>
+                    </div>
+                </div>
+            </div>
+            <button class="main-btn" onclick="saveProduct()">UPLOAD PRODUCT</button>
+        </div>
+        <div id="prodList" style="margin-top:20px;"></div>
+    </div>
+
+    <div id="userTab" class="section">
+        <input type="text" id="userSearch" placeholder="Search user..." onkeyup="searchUser()">
+        <div id="userList"></div>
+    </div>
+
+    <div id="revTab" class="section">
+        <h4>Post Review</h4>
+        <input type="text" id="revN" placeholder="Name">
+        <input type="text" id="revI" placeholder="Image Link">
+        <textarea id="revT" placeholder="Message"></textarea>
+        <button class="main-btn" onclick="addReview()">POST REVIEW</button>
+        <div id="revList"></div>
+    </div>
+
+    <div id="settingsTab" class="section">
+        <label>Banner URL:</label><input type="text" id="bannerUrl">
+        <button class="main-btn" onclick="updateSet('bannerUrl', 'bannerUrl')">Update Banner</button>
+        <label style="margin-top:10px; display:block;">Delivery Fee:</label><input type="number" id="deliveryFee">
+        <button class="main-btn" onclick="updateSet('delivery', 'deliveryFee')">Update Fee</button>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = { databaseURL: "https://nkd-sels-default-rtdb.firebaseio.com" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function toggleView() {
+        const pInput = document.getElementById('adminPass');
+        const icon = document.getElementById('eyeIcon');
+        if (pInput.type === "password") {
+            pInput.type = "text";
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        } else {
+            pInput.type = "password";
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        }
+    }
+
+    function login() {
+        if(document.getElementById('adminPass').value === "nimesh0217") {
+            document.getElementById('loginBox').style.display='none';
+            document.getElementById('adminPanel').style.display='block';
+            loadData();
+        } else { alert("Wrong PIN!"); }
+    }
+
+    function switchTab(id, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function updatePreview() {
+        document.getElementById('preName').innerText = document.getElementById('pN').value || "Product Name";
+        document.getElementById('preImg').src = document.getElementById('pI').value || "";
+        document.getElementById('preNew').innerText = "Rs. " + (document.getElementById('pP').value || "0");
+        let oldP = document.getElementById('pOld').value;
+        document.getElementById('preOld').innerText = oldP ? "Rs. " + oldP : "";
+    }
+
+    function formatText(tag) {
+        let area = document.getElementById('pDesc');
+        let start = area.selectionStart, end = area.selectionEnd;
+        let sel = area.value.substring(start, end);
+        if(!sel) return;
+        area.value = area.value.substring(0, start) + `<${tag}>${sel}</${tag}>` + area.value.substring(end);
+        updatePreview();
+    }
+
+    function loadData() {
+        // Orders (Toggle Confirm)
+        db.ref('orders').on('value', snap => {
+            let rev = 0, count = 0;
+            const list = document.getElementById('orderList'); list.innerHTML = "";
+            snap.forEach(s => {
+                const o = s.val(); 
+                if(o.status === 'confirmed') rev += parseInt(o.total || 0);
+                count++;
+                let isC = o.status === 'confirmed';
+                list.innerHTML += `
+                <div class="card ${isC ? 'confirmed' : ''}">
+                    <span class="status-badge" style="background:${isC ? '#2ecc71' : '#f39c12'}; color:white;">${o.status || 'pending'}</span>
+                    <b>${o.nkdID}</b><br><small>${o.name} | ${o.phone1}</small><br>
+                    <div style="color:var(--red); font-weight:bold;">Rs. ${o.total}</div>
+                    <div style="margin-top:10px;">
+                        <button class="box-btn" style="background:${isC ? 'var(--orange)' : 'var(--green)'};" onclick="db.ref('orders/${s.key}').update({status:'${isC ? 'pending' : 'confirmed'}'})">${isC ? 'Unconfirm' : 'Confirm'}</button>
+                        <button class="box-btn" style="background:var(--red);" onclick="if(confirm('Delete?')) db.ref('orders/${s.key}').remove()">Delete</button>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('mCount').innerText = count;
+            document.getElementById('mRev').innerText = "Rs. " + rev;
+        });
+
+        // Products
+        db.ref('products').on('value', snap => {
+            const list = document.getElementById('prodList'); list.innerHTML = "<h4>Stock</h4>";
+            snap.forEach(s => {
+                const p = s.val();
+                list.innerHTML += `<div class="card" style="display:flex; gap:10px; align-items:center;">
+                    <img src="${p.img}" width="40" height="40" style="object-fit:cover; border-radius:5px;">
+                    <div style="flex:1;"><b>${p.name}</b><br>Rs. ${p.newP}</div>
+                    <button class="box-btn" style="background:${p.isSoldOut?'var(--green)':'var(--orange)'};" onclick="db.ref('products/${s.key}').update({isSoldOut: !${p.isSoldOut}})">${p.isSoldOut ? 'Restock' : 'Sold Out'}</button>
+                    <button class="box-btn" style="background:var(--red);" onclick="if(confirm('Delete?')) db.ref('products/${s.key}').remove()">Delete</button>
+                </div>`;
+            });
+        });
+
+        // Users (Coin Update & Delete)
+        db.ref('users').on('value', snap => {
+            const list = document.getElementById('userList'); list.innerHTML = "";
+            snap.forEach(s => {
+                const u = s.val();
+                list.innerHTML += `<div class="card user-item">
+                    <button class="box-btn" style="background:var(--red); float:right;" onclick="if(confirm('Delete User?')) db.ref('users/${s.key}').remove()">Delete</button>
+                    <b>${u.name}</b><br>Phone: ${u.phone}<br>
+                    Coins: <input type="number" id="c_${s.key}" class="coin-box" value="${u.coins || 0}">
+                    <button class="box-btn" style="background:var(--blue); padding:4px 8px;" onclick="saveCoins('${s.key}')">Update</button>
+                </div>`;
+            });
+        });
+    }
+
+    function saveCoins(key) {
+        const val = document.getElementById('c_' + key).value;
+        db.ref('users/' + key).update({ coins: parseInt(val) }).then(() => alert("Coins Updated!"));
+    }
+
+    function saveProduct() {
+        const n = document.getElementById('pN').value, p = document.getElementById('pP').value, 
+              o = document.getElementById('pOld').value, i = document.getElementById('pI').value,
+              d = document.getElementById('pDesc').value;
+        if(n && p && i) {
+            db.ref('products').push({ name: n, newP: p, oldPrice: o || "", img: i, desc: d || "", isSoldOut: false }).then(() => {
+                alert("Product Added!");
+                document.getElementById('pN').value=""; document.getElementById('pP').value=""; document.getElementById('pOld').value="";
+                document.getElementById('pI').value=""; document.getElementById('pDesc').value=""; updatePreview();
+            });
+        } else { alert("Required fields missing!"); }
+    }
+
+    function addReview() {
+        const n = document.getElementById('revN').value, t = document.getElementById('revT').value, i = document.getElementById('revI').value;
+        if(n && t) db.ref('reviews').push({ name: n, text: t, img: i || "", date: new Date().toLocaleDateString() }).then(() => alert("Review Posted!"));
+    }
+
+    function updateSet(path, id) {
+        db.ref('settings/' + path).set(document.getElementById(id).value).then(() => alert("Updated!"));
+    }
+
+    function searchOrders() {
+        let q = document.getElementById('orderSearch').value.toLowerCase();
+        document.querySelectorAll('#orderList .card').forEach(i => i.style.display = i.innerText.toLowerCase().includes(q) ? "block" : "none");
+    }
+
+    function searchUser() {
+        let q = document.getElementById('userSearch').value.toLowerCase();
+        document.querySelectorAll('.user-item').forEach(i => i.style.display = i.innerText.toLowerCase().includes(q) ? "block" : "none");
+    }
+</script>
+</body>
+</html>
